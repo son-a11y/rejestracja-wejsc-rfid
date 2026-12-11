@@ -111,8 +111,8 @@ function dodajLp() {
       ark.insertColumnBefore(1);
       ark.getRange(1, 2).copyTo(ark.getRange(1, 1), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
       ark.getRange(1, 1).setValue('Lp.');
-      ark.setColumnWidth(1, 80);
     }
+    ark.setColumnWidth(1, 80);   // miejsce na 01.12.26
     // numeruje od nowa wszystkie wpisy (można uruchamiać wiele razy)
     const n = ark.getLastRow() - 1;
     if (n > 0) {
