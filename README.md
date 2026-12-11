@@ -54,7 +54,7 @@ Potrzebne: Raspberry Pi 4, karta microSD (zalecana *High Endurance*), oficjalny 
 2. Podłącz ekran, czytniki i internet. Zaloguj się przez SSH i wpisz:
    ```bash
    sudo apt-get install -y git
-   sudo git clone https://github.com/<KONTO>/<REPOZYTORIUM>.git /opt/rejestracja
+   sudo git clone https://github.com/son-a11y/rejestracja-wejsc-rfid.git /opt/rejestracja
    sudo bash /opt/rejestracja/system/install.sh
    ```
 3. Sprawdź, który czytnik jest w którym gnieździe:
