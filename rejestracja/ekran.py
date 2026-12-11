@@ -138,13 +138,21 @@ class Ekran:
     def ramka(self) -> None:
         self.ekr.fill(BG)
         pygame.draw.rect(self.ekr, BAR, (0, 0, W, 84))
-        self.tekst(self.cfg.magazyn, "Bold", 38, TXT, x=32, y=20, srodek=False)
         teraz = datetime.now()
         zegar = teraz.strftime("%d.%m.%Y   %H:%M")
         f = self.f("SemiBold", 38)
-        self.tekst(zegar, "SemiBold", 38, TXT, x=W - 32 - f.size(zegar)[0], y=20, srodek=False)
+        szer_zegara = f.size(zegar)[0]
+        self.tekst(zegar, "SemiBold", 38, TXT, x=W - 32 - szer_zegara, y=20, srodek=False)
+        naglowek = f"{self.cfg.naglowek} ({self.cfg.magazyn})" if self.cfg.naglowek else self.cfg.magazyn
+        rozm, max_szer = 38, W - 64 - szer_zegara - 40
+        fn = self.f("Bold", rozm)
+        while fn.size(naglowek)[0] > max_szer and rozm > 20:
+            rozm -= 2
+            fn = self.f("Bold", rozm)
+        img = fn.render(naglowek, True, TXT)
+        self.ekr.blit(img, (32, (84 - img.get_height()) // 2))
         if not self.s.zegar.zsynchronizowany():
-            self.tekst("czas niepotwierdzony", "Medium", 22, BURSZTYN, x=W - 32 - f.size(zegar)[0] - 260, y=30, srodek=False)
+            self.tekst("czas niepotwierdzony", "Medium", 24, BURSZTYN, y=H - 52)
         # pasek stanu
         pygame.draw.rect(self.ekr, BAR, (0, H - 72, W, 72))
         st = self.chmura.status if self.chmura else None
