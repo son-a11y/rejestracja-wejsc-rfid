@@ -9,9 +9,10 @@
  * Hasło nie jest zapisane w kodzie, więc ten plik może leżeć w publicznym repozytorium.
  */
 
-const KOLUMNY = ['Data', 'Godzina', 'Imię i nazwisko', 'Wejście/Wyjście', 'Cel wejścia',
+const KOLUMNY = ['Lp.', 'Data', 'Godzina', 'Imię i nazwisko', 'Wejście/Wyjście', 'Cel wejścia',
                  'Powód wejścia', 'Nr dokumentu', 'Numer breloka'];
 const ZAKLADKA_PRACOWNICY = 'Pracownicy';
+const MAGAZYNY = ['Suchy Las 1', 'Suchy Las 2', 'Warszawa'];
 const PAMIEC_ID_S = 21600;   // 6 godzin pamiętamy id wpisów, żeby ponowna wysyłka nie dublowała
 
 function doPost(e) {
@@ -54,12 +55,24 @@ function zapisz(magazyn, wiersze) {
     const znane = ids.length ? cache.getAll(ids) : {};
     const nowe = wiersze.filter(w => w.id && !znane[String(w.id)]);
     if (nowe.length) {
-      const wartosci = nowe.map(w => [w.data, w.godzina, w.imie, w.kierunek, w.cel,
-                                      w.powod || '', w.dokument || '', w.brelok || '']);
       const start = ark.getLastRow() + 1;
-      const zakres = ark.getRange(start, 1, wartosci.length, KOLUMNY.length);
-      zakres.setNumberFormat('@');   // tekst: zera na początku numerów zostają
-      zakres.setValues(wartosci);
+      // Lp. liczone od 01 w każdym miesiącu: patrzymy na ostatni wiersz (Lp. i miesiąc z Daty)
+      let lp = 0, miesiac = '';
+      if (start > 2) {
+        const ost = ark.getRange(start - 1, 1, 1, 2).getDisplayValues()[0];
+        lp = parseInt(ost[0], 10) || 0;
+        miesiac = miesiacZDaty(ost[1]);
+      }
+      const wartosci = nowe.map(w => {
+        const m = miesiacZDaty(w.data);
+        lp = (m === miesiac) ? lp + 1 : 1;
+        miesiac = m;
+        return [lp, w.data, w.godzina, w.imie, w.kierunek, w.cel, w.powod || '', w.dokument || '', w.brelok || ''];
+      });
+      ark.getRange(start, 1, wartosci.length, 1).setNumberFormat('00');   // 01, 02, ...
+      // tekst: zera na początku numerów breloków zostają
+      ark.getRange(start, 2, wartosci.length, KOLUMNY.length - 1).setNumberFormat('@');
+      ark.getRange(start, 1, wartosci.length, KOLUMNY.length).setValues(wartosci);
       const doCache = {};
       nowe.forEach(w => doCache[String(w.id)] = '1');
       cache.putAll(doCache, PAMIEC_ID_S);
@@ -68,6 +81,43 @@ function zapisz(magazyn, wiersze) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** '2026-12-10' albo '10.12.2026' -> '2026-12' */
+function miesiacZDaty(d) {
+  d = String(d || '');
+  let m = d.match(/^(\d{4})-(\d{2})/);
+  if (m) return m[1] + '-' + m[2];
+  m = d.match(/^\d{1,2}[.\/](\d{1,2})[.\/](\d{4})/);
+  return m ? m[2] + '-' + ('0' + m[1]).slice(-2) : d;
+}
+
+/**
+ * Jednorazowo: dodaje kolumnę „Lp.” jako A w zakładkach magazynów i numeruje istniejące wpisy (od 01 co miesiąc).
+ * Uruchom ręcznie w edytorze (wybierz dodajLp i Uruchom). Drugie uruchomienie nic nie zmienia.
+ */
+function dodajLp() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  MAGAZYNY.forEach(nazwa => {
+    const ark = ss.getSheetByName(nazwa);
+    if (!ark || ark.getRange(1, 1).getDisplayValue() === 'Lp.') return;
+    ark.insertColumnBefore(1);
+    ark.getRange(1, 2).copyTo(ark.getRange(1, 1), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+    ark.getRange(1, 1).setValue('Lp.');
+    ark.setColumnWidth(1, 50);
+    const n = ark.getLastRow() - 1;
+    if (n > 0) {
+      const daty = ark.getRange(2, 2, n, 1).getDisplayValues();
+      let lp = 0, miesiac = '';
+      const numery = daty.map(r => {
+        const m = miesiacZDaty(r[0]);
+        lp = (m === miesiac) ? lp + 1 : 1;
+        miesiac = m;
+        return [lp];
+      });
+      ark.getRange(2, 1, n, 1).setNumberFormat('00').setValues(numery);
+    }
+  });
 }
 
 function odpowiedz(obj) {

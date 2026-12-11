@@ -22,7 +22,7 @@ global.PropertiesService = { getScriptProperties: () => ({ getProperty: k => k =
 global.ContentService = { MimeType: { JSON: 'json' },
   createTextOutput: t => ({ t, setMimeType() { return JSON.parse(t); } }) };
 eval(src);
-const H = ['Data','Godzina','Imię i nazwisko','Wejście/Wyjście','Cel wejścia','Powód wejścia','Nr dokumentu','Numer breloka'];
+const H = ['Lp.', 'Data','Godzina','Imię i nazwisko','Wejście/Wyjście','Cel wejścia','Powód wejścia','Nr dokumentu','Numer breloka'];
 sheets['Suchy Las 1'] = new Sheet('Suchy Las 1', [H]);
 sheets['Pracownicy'] = new Sheet('Pracownicy', [['Imię i nazwisko','Numer breloka 1','Numer breloka 2','Status'],
   ['Jan Kowalski','0001234567','0001234568','Aktywny'], ['','','',''], ['Anna Nowak','0007654321','','Nieaktywny']]);
@@ -36,6 +36,11 @@ const w = [{ id: 'a', data: '2026-12-10', godzina: '07:58:12', imie: 'Jan Kowals
 assert.deepStrictEqual(post({ token: 'sekret', akcja: 'zapisz', magazyn: 'Suchy Las 1', wiersze: w }), { ok: true, dodano: 2, pominieto: 0 });
 assert.deepStrictEqual(post({ token: 'sekret', akcja: 'zapisz', magazyn: 'Suchy Las 1', wiersze: w }), { ok: true, dodano: 0, pominieto: 2 });
 assert.strictEqual(post({ token: 'sekret', akcja: 'zapisz', magazyn: 'Brak', wiersze: w }).ok, false);
-assert.deepStrictEqual(sheets['Suchy Las 1'].rows[2], ['2026-12-10','09:12:05','Piotr Zieliński','WEJŚCIE','Gość','Serwis alarmu','ABC123456','']);
-assert.strictEqual(sheets['Suchy Las 1'].rows.length, 3);
+assert.deepStrictEqual(sheets['Suchy Las 1'].rows[2], [2, '2026-12-10','09:12:05','Piotr Zieliński','WEJŚCIE','Gość','Serwis alarmu','ABC123456','']);
+assert.strictEqual(sheets['Suchy Las 1'].rows[1][0], 1);
+// nowy miesiąc: Lp. od 1
+const st = { id: 'c', data: '2027-01-02', godzina: '07:00:00', imie: 'Jan Kowalski', kierunek: 'WEJŚCIE', cel: 'Pracownik upoważniony', brelok: '0001234567' };
+post({ token: 'sekret', akcja: 'zapisz', magazyn: 'Suchy Las 1', wiersze: [st, { ...st, id: 'd' }] });
+assert.deepStrictEqual(sheets['Suchy Las 1'].rows.slice(3).map(r => r[0]), [1, 2]);
+assert.strictEqual(sheets['Suchy Las 1'].rows.length, 5);
 console.log('Apps Script: OK');
