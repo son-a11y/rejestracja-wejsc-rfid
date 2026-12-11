@@ -72,7 +72,7 @@ class TestEkran(unittest.TestCase):
         self.zrzut("1-spoczynek")
         self.e.odbicie(WEJSCIE, "0001234567")
         self.zrzut("2-wejscie")
-        self.z.uplyw(11)
+        self.z.uplyw(31)
         self.e.komunikat_do = 0
         self.e.odbicie(WYJSCIE, "0001234567")
         self.zrzut("3-wyjscie")
@@ -137,6 +137,25 @@ class TestEkran(unittest.TestCase):
             okno.blit(surf, (ox, oy))
             px = next((x, y) for x in range(disp[0]) for y in range(disp[1]) if okno.get_at((x, y))[0] == 255)
             self.assertEqual(tuple(round(c) for c in self.e.na_logiczne(px, disp)), (100, 200), obrot)
+
+    def test_zamykanie_przytrzymaniem(self):
+        self.e.rysuj()
+        r = self.e.rect_zamknij
+        self.e.dotknij(*r.center)
+        self.e.puszczenie()                 # krótkie dotknięcie: nic
+        self.e.rysuj()
+        self.assertIsNone(self.e.potwierdzenie_od)
+        self.e.dotknij(*r.center)
+        self.e.zamykanie_od -= 3.1          # trzymane 3 s
+        self.e.rysuj()
+        self.zrzut("10-zamknac-program")
+        self.assertIsNotNone(self.e.potwierdzenie_od)
+        self.dotknij(350, 475)              # Nie
+        self.assertIsNone(self.e.potwierdzenie_od)
+        self.assertFalse(self.e.koniec)
+        self.e.dotknij(*r.center); self.e.zamykanie_od -= 3.1; self.e.rysuj()
+        self.dotknij(930, 475)              # Tak, zamknij
+        self.assertTrue(self.e.koniec)
 
     def test_obrot_gdy_pulpit_juz_obrocil(self):
         self.s.cfg.obrot = 90

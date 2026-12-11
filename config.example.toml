@@ -17,7 +17,7 @@ token = "WKLEJ-TOKEN"
 obrot = 90
 
 # Wartości ustalone w specyfikacji (nie trzeba zmieniać)
-# blokada_powtorzen_s = 10
+# blokada_powtorzen_s = 30
 # pokaz_s = 5
 # pytanie_gosc_min = 30
 # pytanie_pracownik_min = 60

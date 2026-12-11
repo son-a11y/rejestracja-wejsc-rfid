@@ -30,7 +30,7 @@ def norm(brelok) -> str:
 @dataclass
 class Komunikat:
     """To, co ekran pokazuje przez kilka sekund po odbiciu."""
-    typ: str            # wejscie / wyjscie / odmowa
+    typ: str            # wejscie / wyjscie / odmowa / uwaga (nic nie zapisano)
     imie: str
     godzina: str
     opis: str = ""
@@ -53,7 +53,7 @@ class System:
     def __post_init__(self):
         self.lock = threading.RLock()
         self.pracownicy: dict[str, dict] = {}
-        self._ostatnie: dict[tuple[str, str], float] = {}
+        self._ostatnie: dict[str, float] = {}
         self._termin_pytania: dict[str, float] = {}   # klucz -> licznik, kiedy zapytać
         self.ustaw_pracownikow(self.baza.ustawienie("pracownicy", []), zapisz=False)
         teraz = self.zegar.licznik()
@@ -109,19 +109,28 @@ class System:
         """kierunek: WEJŚCIE (czytnik wejścia) albo WYJŚCIE (czytnik wyjścia)."""
         with self.lock:
             teraz = self.zegar.licznik()
-            klucz_pow = (kierunek, norm(brelok))
-            poprz = self._ostatnie.get(klucz_pow)
+            nr = norm(brelok)
+            poprz = self._ostatnie.get(nr)
             if poprz is not None and teraz - poprz < self.cfg.blokada_powtorzen_s:
-                return None   # powtórne przyłożenie w ciągu 10 s
-            self._ostatnie[klucz_pow] = teraz
+                return None   # ten sam brelok przed upływem blokady, na którymkolwiek czytniku
 
-            p = self.pracownicy.get(norm(brelok))
+            p = self.pracownicy.get(nr)
             if not p or not p["aktywny"]:
                 log.info("ODMOWA brelok %s (%s)", brelok, "nieaktywny" if p else "spoza listy")
                 return Komunikat("odmowa", "ODMOWA", self.zegar.data_godzina(self.zegar.teraz())[1],
                                  f"brelok {brelok} " + ("nieaktywny" if p else "spoza listy"))
 
             klucz = "P:" + p["id"]
+            w_srodku = self.baza.osoba(klucz) is not None
+            godz_teraz = self.zegar.data_godzina(self.zegar.teraz())[1]
+            if kierunek == WEJSCIE and w_srodku:
+                log.info("Pominięto WEJŚCIE %s: już jest w środku", p["imie"])
+                return Komunikat("uwaga", p["imie"], godz_teraz, "już jest w środku")
+            if kierunek == WYJSCIE and not w_srodku:
+                log.info("Pominięto WYJŚCIE %s: nie ma wejścia", p["imie"])
+                return Komunikat("uwaga", p["imie"], godz_teraz, "nie ma wejścia")
+
+            self._ostatnie[nr] = teraz
             godz = self._zapisz(p["imie"], kierunek, PRACOWNIK, brelok=brelok)
             if kierunek == WEJSCIE:
                 self._wejdz({"klucz": klucz, "typ": "pracownik", "imie": p["imie"], "cel": PRACOWNIK, "brelok": brelok})

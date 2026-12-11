@@ -19,8 +19,10 @@ W, H = 1280, 720
 BG, BAR, TXT, MUT = (15, 23, 42), (30, 41, 59), (248, 250, 252), (148, 163, 184)
 POLE, RAMKA, AKTYWNA = (30, 41, 59), (71, 85, 105), (96, 165, 250)
 ZIELONY, CZERWONY, BURSZTYN = (34, 197, 94), (239, 68, 68), (245, 158, 11)
-KOLOR = {"wejscie": (29, 78, 216), "wyjscie": (21, 128, 61), "odmowa": (185, 28, 28)}
-NAPIS = {"wejscie": "WEJŚCIE", "wyjscie": "WYJŚCIE", "odmowa": "ODMOWA"}
+KOLOR = {"wejscie": (29, 78, 216), "wyjscie": (21, 128, 61), "odmowa": (185, 28, 28), "uwaga": (194, 65, 12)}
+NAPIS = {"wejscie": "WEJŚCIE", "wyjscie": "WYJŚCIE", "odmowa": "ODMOWA", "uwaga": "NIE ZAPISANO"}
+ZAMKNIJ_PRZYTRZYMAJ_S = 3     # ile trzeba trzymać ikonę ✕
+ZAMKNIJ_POTWIERDZ_S = 15      # po tylu sekundach pytanie „Zamknąć program?” znika
 FIOLET, KLAWISZ, SZARY, NIEBIESKI = (124, 58, 237), (51, 65, 85), (71, 85, 105), (37, 99, 235)
 POWODY = ["Serwis / konserwacja", "Dostawa", "Odbiór", "Audyt"]
 KLAWIATURA = ["1234567890", "QWERTYUIOP", "ASDFGHJKLŁ", "ZXCVBNMĄĘÓ", "ĆŃŚŹŻ-/.,"]
@@ -89,6 +91,10 @@ class Ekran:
         self.formularz: Formularz | None = None
         self.pytanie: Pytanie | None = None
         self.strona_listy = 0
+        self.rect_zamknij = pygame.Rect(60, 556, 72, 72)
+        self.zamykanie_od = None      # kiedy zaczęto trzymać ✕
+        self.potwierdzenie_od = None  # kiedy pokazano pytanie o zamknięcie
+        self.koniec = False
         self.przyciski: list[tuple[pygame.Rect, callable]] = []
 
     # ---------------------------------------------------------------- z wątku czytnika
@@ -169,6 +175,7 @@ class Ekran:
         else:
             self.tekst("Pracownik: przyłóż brelok", "Medium", 34, MUT, x=60, y=250, srodek=False)
         self.przycisk((60, 340, 500, 180), "+ Gość / Kontrola", FIOLET, self.otworz_formularz, "Bold", 40)
+        self.ikona_zamknij()
 
         goscie = self.s.goscie_w_srodku()
         self.tekst("W środku (goście, kontrola):" if goscie else "Nikogo z gości w środku", "SemiBold", 28, MUT,
@@ -187,6 +194,32 @@ class Ekran:
         if stron > 1:
             self.przycisk((640, 600, W - 680, 40), f"Więcej ({self.strona_listy + 1}/{stron})", SZARY,
                           self._nastepna_strona, "SemiBold", 24)
+
+    def ikona_zamknij(self) -> None:
+        r = self.rect_zamknij
+        pygame.draw.rect(self.ekr, BAR, r, border_radius=14)
+        d = 20
+        for a, b in (((r.centerx - d, r.centery - d), (r.centerx + d, r.centery + d)),
+                     ((r.centerx - d, r.centery + d), (r.centerx + d, r.centery - d))):
+            pygame.draw.line(self.ekr, MUT, a, b, 5)
+        if self.zamykanie_od is not None:
+            ile = min(1.0, (time.monotonic() - self.zamykanie_od) / ZAMKNIJ_PRZYTRZYMAJ_S)
+            pygame.draw.arc(self.ekr, CZERWONY, r.inflate(10, 10), 1.5708, 1.5708 + ile * 6.2832, 6)
+            self.tekst("Trzymaj, aby zamknąć program", "Medium", 24, MUT, x=r.right + 20, y=r.y + 22, srodek=False)
+
+    def ekran_zamkniecia(self) -> None:
+        self.ramka()
+        pygame.draw.rect(self.ekr, (30, 41, 59), (40, 112, W - 80, H - 212), border_radius=28)
+        self.tekst("Zamknąć program?", "Bold", 72, TXT, y=170)
+        self.tekst("Do restartu Raspberry odbicia nie będą zapisywane.", "Medium", 32, MUT, y=280)
+        self.przycisk((100, 400, 500, 150), "Nie", SZARY, self._nie_zamykaj, "Bold", 44)
+        self.przycisk((680, 400, 500, 150), "Tak, zamknij", CZERWONY, self._zamknij, "Bold", 44)
+
+    def _nie_zamykaj(self):
+        self.potwierdzenie_od = None
+
+    def _zamknij(self):
+        self.koniec = True
 
     def _nastepna_strona(self):
         self.strona_listy += 1
@@ -348,6 +381,14 @@ class Ekran:
         if self.formularz:
             self.ekran_formularza(self.formularz)
             return
+        if self.zamykanie_od is not None and teraz - self.zamykanie_od >= ZAMKNIJ_PRZYTRZYMAJ_S:
+            self.zamykanie_od = None
+            self.potwierdzenie_od = teraz
+        if self.potwierdzenie_od is not None:
+            if teraz - self.potwierdzenie_od < ZAMKNIJ_POTWIERDZ_S:
+                self.ekran_zamkniecia()
+                return
+            self.potwierdzenie_od = None
         if self.pytanie is None:
             p = self.s.pytanie_do_zadania()
             if p:
@@ -365,12 +406,19 @@ class Ekran:
         self.ekran_spoczynku()
 
     def dotknij(self, x, y) -> None:
+        if (not self.formularz and self.komunikat is None and self.pytanie is None
+                and self.potwierdzenie_od is None and self.rect_zamknij.collidepoint(x, y)):
+            self.zamykanie_od = time.monotonic()
+            return
         if self.formularz:
             self.formularz.dotkniety = time.monotonic()
         for r, akcja in reversed(self.przyciski):
             if r.collidepoint(x, y):
                 akcja()
                 return
+
+    def puszczenie(self) -> None:
+        self.zamykanie_od = None
 
     def start_pygame(self) -> None:
         # Bez dźwięku: Raspberry nie ma karty dźwiękowej, a pygame.init() budzi ALSA/Pulse.
@@ -432,9 +480,15 @@ class Ekran:
                     return
                 if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
                     self.dotknij(*self.na_logiczne(ev.pos, okno.get_size()))
+                if ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
+                    self.puszczenie()
                 if ev.type == pygame.KEYDOWN and self.demo:
                     self._klawisz_demo(ev.key)
             self.rysuj()
+            if self.koniec:
+                print("Program zamknięty z ekranu", flush=True)
+                pygame.quit()
+                return
             okno = pygame.display.get_surface() or okno
             self.pokaz_na_ekranie(okno)
             zegar.tick(15)

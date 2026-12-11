@@ -10,7 +10,7 @@ SupplementaryGroups=input video render
 WorkingDirectory=/opt/rejestracja
 Environment=PYTHONUNBUFFERED=1
 ExecStart=/usr/bin/python3 -m rejestracja --config /etc/rejestracja/config.toml
-Restart=always
+Restart=on-failure
 RestartSec=3
 StateDirectory=rejestracja
 

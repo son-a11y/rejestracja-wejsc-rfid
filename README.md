@@ -17,7 +17,9 @@ Każde wejście i wyjście zapisuje się od razu na karcie pamięci Raspberry, a
 Ekran pyta „Czy ta osoba jest nadal w środku?” po 30 minutach od wejścia gościa lub kontroli i po 60 minutach od wejścia pracownika.
 „Tak” odkłada pytanie o kolejne 30 lub 60 minut, a „Wyszedł” zapisuje wyjście. Bez reakcji przez 2 minuty program sam zapisuje wyjście z dopiskiem „wyjście automatyczne”.
 
-Ten sam brelok przyłożony ponownie w ciągu 10 sekund do tego samego czytnika liczy się raz.
+Wyjście zapisuje się tylko, gdy osoba jest w środku, a wejście tylko, gdy jest na zewnątrz. W innym wypadku ekran pokazuje pomarańczowe „NIE ZAPISANO” i nic nie trafia do arkusza.
+Po zapisanym odbiciu ten sam brelok jest ignorowany przez 30 sekund na obu czytnikach.
+Program zamyka się przez przytrzymanie ikony ✕ przez 3 sekundy i potwierdzenie. Uruchomi się znowu po restarcie Raspberry albo po `sudo systemctl start rejestracja`.
 Bez internetu wpisy czekają na karcie i wysyłają się same, kiedy łącze wróci. Godzina jest oryginalna i nie ma duplikatów.
 Raspberry Pi nie ma zegara z baterią. Odbicia zrobione po restarcie, zanim Pi pobierze czas z internetu, dostają poprawną godzinę po synchronizacji.
 Lista pracowników jest pobierana z zakładki Pracownicy co 5 minut, a jej kopia zostaje na karcie.

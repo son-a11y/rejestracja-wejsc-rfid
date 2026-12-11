@@ -84,13 +84,30 @@ class TestPracownicy(Baza_):
         self.assertEqual(self.s.odbicie(WEJSCIE, "0005550001").typ, "odmowa")   # Nieaktywny
         self.assertEqual(self.wiersze(), [])
 
-    def test_powtorka_w_10_s(self):
-        self.assertIsNotNone(self.s.odbicie(WEJSCIE, "0007654321"))
-        self.z.uplyw(9)
+    def test_blokada_30_s_na_obu_czytnikach(self):
+        self.assertEqual(self.s.odbicie(WEJSCIE, "0007654321").typ, "wejscie")
+        self.z.uplyw(5)
         self.assertIsNone(self.s.odbicie(WEJSCIE, "0007654321"))
-        self.z.uplyw(2)
-        self.assertIsNotNone(self.s.odbicie(WEJSCIE, "0007654321"))
+        self.assertIsNone(self.s.odbicie(WYJSCIE, "0007654321"))   # szybkie wyjście też pominięte
+        self.z.uplyw(26)
+        self.assertEqual(self.s.odbicie(WYJSCIE, "0007654321").typ, "wyjscie")
         self.assertEqual(len(self.wiersze()), 2)
+
+    def test_wyjscie_bez_wejscia(self):
+        k = self.s.odbicie(WYJSCIE, "0007654321")
+        self.assertEqual((k.typ, k.imie), ("uwaga", "Anna Nowak"))
+        self.assertIn("nie ma wejścia", k.opis)
+        self.assertEqual(len(self.wiersze()), 0)
+        # odrzucone wyjście nie blokuje wejścia
+        self.assertEqual(self.s.odbicie(WEJSCIE, "0007654321").typ, "wejscie")
+
+    def test_drugie_wejscie(self):
+        self.s.odbicie(WEJSCIE, "0007654321")
+        self.z.uplyw(31)
+        k = self.s.odbicie(WEJSCIE, "0007654321")
+        self.assertEqual(k.typ, "uwaga")
+        self.assertIn("już jest w środku", k.opis)
+        self.assertEqual(len(self.wiersze()), 1)
 
     def test_status_zmieniony_na_nieaktywny(self):
         self.s.ustaw_pracownikow([["Anna Nowak", "0007654321", "", "Nieaktywny"]])
