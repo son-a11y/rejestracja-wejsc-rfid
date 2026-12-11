@@ -18,6 +18,9 @@ echo "Użytkownik pulpitu: $UZYTKOWNIK (uid $UID_U)"
 # dostęp do czytników i do pliku konfiguracji
 usermod -aG input,video,render,rejestracja "$UZYTKOWNIK"
 
+# świeża wersja usługi (stara wymuszała SDL_VIDEODRIVER=kmsdrm)
+install -m 644 system/rejestracja.service /etc/systemd/system/
+
 # usługa działa jako użytkownik pulpitu i rysuje na jego ekranie
 install -d /etc/systemd/system/rejestracja.service.d
 cat > /etc/systemd/system/rejestracja.service.d/pulpit.conf <<KONIEC
@@ -28,6 +31,7 @@ StartLimitIntervalSec=0
 User=$UZYTKOWNIK
 SupplementaryGroups=rejestracja
 Environment=REJESTRACJA_PULPIT=1
+Environment=SDL_VIDEODRIVER=
 Environment=XDG_RUNTIME_DIR=/run/user/$UID_U
 Environment=DISPLAY=:0
 Environment=XAUTHORITY=$DOM/.Xauthority

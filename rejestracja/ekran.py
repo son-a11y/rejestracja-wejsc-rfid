@@ -383,8 +383,9 @@ class Ekran:
     @staticmethod
     def sterowniki_obrazu() -> list:
         """Kolejność prób: pulpit Wayland, pulpit X11, sam ekran bez pulpitu (kmsdrm)."""
-        if os.environ.get("SDL_VIDEODRIVER"):
-            return [os.environ["SDL_VIDEODRIVER"]]
+        wymuszony = os.environ.get("SDL_VIDEODRIVER")
+        if wymuszony and not (os.environ.get("REJESTRACJA_PULPIT") and wymuszony == "kmsdrm"):
+            return [wymuszony]
         runtime = os.environ.get("XDG_RUNTIME_DIR")
         if runtime and not os.environ.get("WAYLAND_DISPLAY"):
             gniazda = sorted(p.name for p in Path(runtime).glob("wayland-[0-9]*") if not p.name.endswith(".lock"))
