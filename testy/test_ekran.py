@@ -138,6 +138,11 @@ class TestEkran(unittest.TestCase):
             px = next((x, y) for x in range(disp[0]) for y in range(disp[1]) if okno.get_at((x, y))[0] == 255)
             self.assertEqual(tuple(round(c) for c in self.e.na_logiczne(px, disp)), (100, 200), obrot)
 
+    def test_obrot_gdy_pulpit_juz_obrocil(self):
+        self.s.cfg.obrot = 90
+        self.assertEqual(self.e._uklad((1280, 720))[0], 0)    # okno już poziome: bez obrotu
+        self.assertEqual(self.e._uklad((720, 1280))[0], 90)
+
 
 if __name__ == "__main__":
     unittest.main()

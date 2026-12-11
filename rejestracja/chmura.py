@@ -35,8 +35,8 @@ class Chmura(threading.Thread):
         self.status = Status(w_kolejce=system.baza.ile_w_kolejce())
         self.obudz = threading.Event()
         self.ctx = ssl.create_default_context()
-        self._ostatnia_lista = 0.0
-        self._ostatni_test = 0.0
+        self._ostatnia_lista = float("-inf")   # lista od razu po starcie
+        self._ostatni_test = float("-inf")
         self._przerwa = 10.0
 
     # ---------------------------------------------------------------- HTTP

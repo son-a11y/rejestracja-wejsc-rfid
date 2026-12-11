@@ -8,7 +8,6 @@ Type=simple
 User=rejestracja
 SupplementaryGroups=input video render
 WorkingDirectory=/opt/rejestracja
-Environment=SDL_VIDEODRIVER=kmsdrm
 Environment=PYTHONUNBUFFERED=1
 ExecStart=/usr/bin/python3 -m rejestracja --config /etc/rejestracja/config.toml
 Restart=always

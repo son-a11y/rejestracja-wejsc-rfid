@@ -297,6 +297,12 @@ class Ekran:
     # ---------------------------------------------------------------- obrót i dotyk
     def _uklad(self, disp_size):
         obr = self.cfg.obrot
+        # Pulpit Raspberry Pi OS może już obracać ekran: jeśli okno jest poziome,
+        # obrót o 90/270 dałby obraz bokiem, więc go pomijamy.
+        if obr in (90, 270) and disp_size[0] >= disp_size[1]:
+            obr = 0
+        elif obr == 0 and disp_size[0] < disp_size[1]:
+            obr = 90
         rw, rh = (H, W) if obr in (90, 270) else (W, H)
         skala = min(disp_size[0] / rw, disp_size[1] / rh)
         ox, oy = (disp_size[0] - rw * skala) / 2, (disp_size[1] - rh * skala) / 2
@@ -367,18 +373,55 @@ class Ekran:
                 return
 
     def start_pygame(self) -> None:
-        pygame.init()
+        # Bez dźwięku: Raspberry nie ma karty dźwiękowej, a pygame.init() budzi ALSA/Pulse.
+        os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+        pygame.display.init()
+        pygame.font.init()
         self.f = Czcionki()
         self.ekr = pygame.Surface((W, H))
 
+    @staticmethod
+    def sterowniki_obrazu() -> list:
+        """Kolejność prób: pulpit Wayland, pulpit X11, sam ekran bez pulpitu (kmsdrm)."""
+        if os.environ.get("SDL_VIDEODRIVER"):
+            return [os.environ["SDL_VIDEODRIVER"]]
+        runtime = os.environ.get("XDG_RUNTIME_DIR")
+        if runtime and not os.environ.get("WAYLAND_DISPLAY"):
+            gniazda = sorted(p.name for p in Path(runtime).glob("wayland-[0-9]*") if not p.name.endswith(".lock"))
+            if gniazda:
+                os.environ["WAYLAND_DISPLAY"] = gniazda[0]
+        kolejnosc = []
+        if os.environ.get("WAYLAND_DISPLAY"):
+            kolejnosc.append("wayland")
+        if os.environ.get("DISPLAY"):
+            kolejnosc.append("x11")
+        if not os.environ.get("REJESTRACJA_PULPIT"):
+            # Na Pi z pulpitem kmsdrm nie zadziała (ekran należy do pulpitu), a przy starcie
+            # mógłby zająć ekran przed pulpitem. Wtedy czekamy na pulpit (restart usługi).
+            kolejnosc.append("kmsdrm")
+        return kolejnosc
+
+    def otworz_okno(self):
+        bledy = []
+        for drv in self.sterowniki_obrazu():
+            os.environ["SDL_VIDEODRIVER"] = drv
+            try:
+                self.start_pygame()
+                okno = pygame.display.set_mode((0, 0), pygame.FULLSCREEN if self.cfg.pelny_ekran else 0)
+                print(f"Ekran: {drv} {okno.get_size()}", flush=True)
+                return okno
+            except pygame.error as e:
+                bledy.append(f"{drv}: {e}")
+                pygame.display.quit()
+        raise RuntimeError("Nie da się otworzyć ekranu (" + "; ".join(bledy) + "). "
+                           "Jeśli Raspberry ma pulpit, sprawdź czy jest zalogowany (autologowanie).")
+
     def run(self) -> None:
-        if not self.demo and not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
-            os.environ.setdefault("SDL_VIDEODRIVER", "kmsdrm")
-        self.start_pygame()
         if self.demo:
+            self.start_pygame()
             okno = pygame.display.set_mode((W, H))
         else:
-            okno = pygame.display.set_mode((0, 0), pygame.FULLSCREEN if self.cfg.pelny_ekran else 0)
+            okno = self.otworz_okno()
             pygame.mouse.set_visible(False)
         pygame.display.set_caption(f"Rejestracja: {self.cfg.magazyn}")
         zegar = pygame.time.Clock()
@@ -391,6 +434,7 @@ class Ekran:
                 if ev.type == pygame.KEYDOWN and self.demo:
                     self._klawisz_demo(ev.key)
             self.rysuj()
+            okno = pygame.display.get_surface() or okno
             self.pokaz_na_ekranie(okno)
             zegar.tick(15)
 

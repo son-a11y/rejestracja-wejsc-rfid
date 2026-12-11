@@ -69,6 +69,16 @@ Potrzebne: Raspberry Pi 4, karta microSD (zalecana *High Endurance*), oficjalny 
    journalctl -u rejestracja -f
    ```
 
+### Raspberry Pi OS z pulpitem
+
+Jeśli na Raspberry jest wersja z pulpitem (nie Lite), ekran należy do pulpitu i program musi się na nim wyświetlać.
+Po krokach 2–4 wpisz z konta, którym logujesz się na pulpit:
+```bash
+sudo bash /opt/rejestracja/system/install-pulpit.sh
+```
+Skrypt uruchamia program jako ten użytkownik na jego pulpicie (pełny ekran), włącza automatyczne logowanie do pulpitu i wyłącza wygaszanie ekranu.
+Jeśli pulpit sam obraca ekran do poziomu, program to wykrywa i nie obraca obrazu drugi raz.
+
 ## Aktualizacje
 
 Co noc o 3:00 każde Raspberry samo pobiera nową wersję z GitHuba (`git pull`) i uruchamia program od nowa.
