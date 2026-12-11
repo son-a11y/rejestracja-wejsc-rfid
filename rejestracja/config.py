@@ -20,7 +20,8 @@ class Config:
     naglowek: str = "Magazyn Bazowy Son Of Gun Sp. z o.o."   # u góry ekranu, z nazwą magazynu w nawiasie
     obrot: int = 90                   # Touch Display 2 jest pionowy: 90 lub 270 = poziomo
     pelny_ekran: bool = True
-    blokada_powtorzen_s: float = 30   # ten sam brelok na obu czytnikach po zapisanym odbiciu
+    blokada_powtorzen_s: float = 30   # ten sam brelok na tym samym czytniku po zapisanym odbiciu
+    blokada_zmiany_s: float = 10      # ten sam brelok na drugim czytniku (wyjście po wejściu i odwrotnie)
     pokaz_s: float = 5                # jak długo widać imię i nazwisko
     pytanie_gosc_min: float = 30      # pytanie "czy nadal w środku?" dla gościa i kontroli
     pytanie_pracownik_min: float = 60

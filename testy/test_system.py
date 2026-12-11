@@ -84,14 +84,19 @@ class TestPracownicy(Baza_):
         self.assertEqual(self.s.odbicie(WEJSCIE, "0005550001").typ, "odmowa")   # Nieaktywny
         self.assertEqual(self.wiersze(), [])
 
-    def test_blokada_30_s_na_obu_czytnikach(self):
+    def test_blokady_30_i_10_s(self):
         self.assertEqual(self.s.odbicie(WEJSCIE, "0007654321").typ, "wejscie")
         self.z.uplyw(5)
-        self.assertIsNone(self.s.odbicie(WEJSCIE, "0007654321"))
-        self.assertIsNone(self.s.odbicie(WYJSCIE, "0007654321"))   # szybkie wyjście też pominięte
-        self.z.uplyw(26)
-        self.assertEqual(self.s.odbicie(WYJSCIE, "0007654321").typ, "wyjscie")
-        self.assertEqual(len(self.wiersze()), 2)
+        self.assertIsNone(self.s.odbicie(WYJSCIE, "0007654321"))   # drugi czytnik przed 10 s
+        self.z.uplyw(4)
+        self.assertIsNone(self.s.odbicie(WYJSCIE, "0007654321"))   # 9 s
+        self.z.uplyw(2)
+        self.assertEqual(self.s.odbicie(WYJSCIE, "0007654321").typ, "wyjscie")   # 11 s
+        self.z.uplyw(20)
+        self.assertIsNone(self.s.odbicie(WYJSCIE, "0007654321"))   # ten sam czytnik przed 30 s
+        self.z.uplyw(11)
+        self.assertEqual(self.s.odbicie(WEJSCIE, "0007654321").typ, "wejscie")
+        self.assertEqual(len(self.wiersze()), 3)
 
     def test_wyjscie_bez_wejscia(self):
         k = self.s.odbicie(WYJSCIE, "0007654321")

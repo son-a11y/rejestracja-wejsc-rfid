@@ -53,7 +53,7 @@ class System:
     def __post_init__(self):
         self.lock = threading.RLock()
         self.pracownicy: dict[str, dict] = {}
-        self._ostatnie: dict[str, float] = {}
+        self._ostatnie: dict[str, tuple[str, float]] = {}
         self._termin_pytania: dict[str, float] = {}   # klucz -> licznik, kiedy zapytać
         self.ustaw_pracownikow(self.baza.ustawienie("pracownicy", []), zapisz=False)
         teraz = self.zegar.licznik()
@@ -111,8 +111,11 @@ class System:
             teraz = self.zegar.licznik()
             nr = norm(brelok)
             poprz = self._ostatnie.get(nr)
-            if poprz is not None and teraz - poprz < self.cfg.blokada_powtorzen_s:
-                return None   # ten sam brelok przed upływem blokady, na którymkolwiek czytniku
+            if poprz is not None:
+                kier_poprz, czas_poprz = poprz
+                limit = self.cfg.blokada_powtorzen_s if kier_poprz == kierunek else self.cfg.blokada_zmiany_s
+                if teraz - czas_poprz < limit:
+                    return None   # 30 s na tym samym czytniku, 10 s między wyjściem a wejściem
 
             p = self.pracownicy.get(nr)
             if not p or not p["aktywny"]:
@@ -130,7 +133,7 @@ class System:
                 log.info("Pominięto WYJŚCIE %s: nie ma wejścia", p["imie"])
                 return Komunikat("uwaga", p["imie"], godz_teraz, "nie ma wejścia")
 
-            self._ostatnie[nr] = teraz
+            self._ostatnie[nr] = (kierunek, teraz)
             godz = self._zapisz(p["imie"], kierunek, PRACOWNIK, brelok=brelok)
             if kierunek == WEJSCIE:
                 self._wejdz({"klucz": klucz, "typ": "pracownik", "imie": p["imie"], "cel": PRACOWNIK, "brelok": brelok})

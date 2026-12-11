@@ -18,6 +18,7 @@ obrot = 90
 
 # Wartości ustalone w specyfikacji (nie trzeba zmieniać)
 # blokada_powtorzen_s = 30
+# blokada_zmiany_s = 10
 # naglowek = "Magazyn Bazowy Son Of Gun Sp. z o.o."   # napis u góry ekranu
 # pokaz_s = 5
 # pytanie_gosc_min = 30
