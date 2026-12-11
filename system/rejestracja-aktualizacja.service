@@ -1,0 +1,7 @@
+[Unit]
+Description=Nocna aktualizacja programu rejestracji (git pull + restart)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/rejestracja/system/aktualizuj.sh
