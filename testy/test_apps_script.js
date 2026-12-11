@@ -36,11 +36,11 @@ const w = [{ id: 'a', data: '2026-12-10', godzina: '07:58:12', imie: 'Jan Kowals
 assert.deepStrictEqual(post({ token: 'sekret', akcja: 'zapisz', magazyn: 'Suchy Las 1', wiersze: w }), { ok: true, dodano: 2, pominieto: 0 });
 assert.deepStrictEqual(post({ token: 'sekret', akcja: 'zapisz', magazyn: 'Suchy Las 1', wiersze: w }), { ok: true, dodano: 0, pominieto: 2 });
 assert.strictEqual(post({ token: 'sekret', akcja: 'zapisz', magazyn: 'Brak', wiersze: w }).ok, false);
-assert.deepStrictEqual(sheets['Suchy Las 1'].rows[2], [2, '2026-12-10','09:12:05','Piotr Zieliński','WEJŚCIE','Gość','Serwis alarmu','ABC123456','']);
-assert.strictEqual(sheets['Suchy Las 1'].rows[1][0], 1);
+assert.deepStrictEqual(sheets['Suchy Las 1'].rows[2], ['02.12.26', '2026-12-10','09:12:05','Piotr Zieliński','WEJŚCIE','Gość','Serwis alarmu','ABC123456','']);
+assert.strictEqual(sheets['Suchy Las 1'].rows[1][0], '01.12.26');
 // nowy miesiąc: Lp. od 1
 const st = { id: 'c', data: '2027-01-02', godzina: '07:00:00', imie: 'Jan Kowalski', kierunek: 'WEJŚCIE', cel: 'Pracownik upoważniony', brelok: '0001234567' };
 post({ token: 'sekret', akcja: 'zapisz', magazyn: 'Suchy Las 1', wiersze: [st, { ...st, id: 'd' }] });
-assert.deepStrictEqual(sheets['Suchy Las 1'].rows.slice(3).map(r => r[0]), [1, 2]);
+assert.deepStrictEqual(sheets['Suchy Las 1'].rows.slice(3).map(r => r[0]), ['01.01.27', '02.01.27']);
 assert.strictEqual(sheets['Suchy Las 1'].rows.length, 5);
 console.log('Apps Script: OK');

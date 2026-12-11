@@ -67,11 +67,10 @@ function zapisz(magazyn, wiersze) {
         const m = miesiacZDaty(w.data);
         lp = (m === miesiac) ? lp + 1 : 1;
         miesiac = m;
-        return [lp, w.data, w.godzina, w.imie, w.kierunek, w.cel, w.powod || '', w.dokument || '', w.brelok || ''];
+        return [numerLp(lp, m), w.data, w.godzina, w.imie, w.kierunek, w.cel, w.powod || '', w.dokument || '', w.brelok || ''];
       });
-      ark.getRange(start, 1, wartosci.length, 1).setNumberFormat('00');   // 01, 02, ...
-      // tekst: zera na początku numerów breloków zostają
-      ark.getRange(start, 2, wartosci.length, KOLUMNY.length - 1).setNumberFormat('@');
+      // tekst: Lp. 01.12.26 nie zamieni się w datę, zera na początku numerów breloków zostają
+      ark.getRange(start, 1, wartosci.length, KOLUMNY.length).setNumberFormat('@');
       ark.getRange(start, 1, wartosci.length, KOLUMNY.length).setValues(wartosci);
       const doCache = {};
       nowe.forEach(w => doCache[String(w.id)] = '1');
@@ -92,19 +91,29 @@ function miesiacZDaty(d) {
   return m ? m[2] + '-' + ('0' + m[1]).slice(-2) : d;
 }
 
+/** Lp. jako tekst NN.MM.RR, np. 01.12.26 = pierwszy wpis w grudniu 2026 */
+function numerLp(lp, miesiac) {
+  const nr = ('0' + lp).slice(-Math.max(2, String(lp).length));
+  const m = String(miesiac).match(/^(\d{4})-(\d{2})$/);
+  return m ? nr + '.' + m[2] + '.' + m[1].slice(2) : nr;
+}
+
 /**
- * Jednorazowo: dodaje kolumnę „Lp.” jako A w zakładkach magazynów i numeruje istniejące wpisy (od 01 co miesiąc).
+ * Jednorazowo: dodaje kolumnę „Lp.” jako A w zakładkach magazynów i numeruje istniejące wpisy (01.12.26, 02.12.26, ... od 01 co miesiąc).
  * Uruchom ręcznie w edytorze (wybierz dodajLp i Uruchom). Drugie uruchomienie nic nie zmienia.
  */
 function dodajLp() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   MAGAZYNY.forEach(nazwa => {
     const ark = ss.getSheetByName(nazwa);
-    if (!ark || ark.getRange(1, 1).getDisplayValue() === 'Lp.') return;
-    ark.insertColumnBefore(1);
-    ark.getRange(1, 2).copyTo(ark.getRange(1, 1), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
-    ark.getRange(1, 1).setValue('Lp.');
-    ark.setColumnWidth(1, 50);
+    if (!ark) return;
+    if (ark.getRange(1, 1).getDisplayValue() !== 'Lp.') {
+      ark.insertColumnBefore(1);
+      ark.getRange(1, 2).copyTo(ark.getRange(1, 1), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+      ark.getRange(1, 1).setValue('Lp.');
+      ark.setColumnWidth(1, 80);
+    }
+    // numeruje od nowa wszystkie wpisy (można uruchamiać wiele razy)
     const n = ark.getLastRow() - 1;
     if (n > 0) {
       const daty = ark.getRange(2, 2, n, 1).getDisplayValues();
@@ -113,9 +122,9 @@ function dodajLp() {
         const m = miesiacZDaty(r[0]);
         lp = (m === miesiac) ? lp + 1 : 1;
         miesiac = m;
-        return [lp];
+        return [numerLp(lp, m)];
       });
-      ark.getRange(2, 1, n, 1).setNumberFormat('00').setValues(numery);
+      ark.getRange(2, 1, n, 1).setNumberFormat('@').setValues(numery);
     }
   });
 }
