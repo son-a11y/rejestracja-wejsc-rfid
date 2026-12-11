@@ -9,7 +9,7 @@ import pygame
 
 from rejestracja.baza import Baza
 from rejestracja.ekran import Ekran, W, H
-from rejestracja.logika import WEJSCIE, WYJSCIE, System
+from rejestracja.logika import GOSC, WEJSCIE, WYJSCIE, System
 from testy.test_system import PRACOWNICY, FakeZegar, cfg
 
 ZRZUTY = Path(os.environ.get("ZRZUTY", tempfile.gettempdir())) / "zrzuty"
@@ -137,6 +137,16 @@ class TestEkran(unittest.TestCase):
             okno.blit(surf, (ox, oy))
             px = next((x, y) for x in range(disp[0]) for y in range(disp[1]) if okno.get_at((x, y))[0] == 255)
             self.assertEqual(tuple(round(c) for c in self.e.na_logiczne(px, disp)), (100, 200), obrot)
+
+    def test_lista_w_srodku_z_pracownikami(self):
+        self.s.cfg.pokaz_s = 0
+        self.e.odbicie(WEJSCIE, "0001234567")
+        self.s.wejscie_goscia(GOSC, "Piotr Zieliński", "ABC1", "Dostawa")
+        self.e.rysuj(); self.e.komunikat_do = 0
+        self.zrzut("13-w-srodku")
+        self.assertEqual([o["typ"] for o in self.s.w_srodku()], ["pracownik", "gosc"])
+        # przycisk Wyjście tylko przy gościu
+        self.assertEqual(len([r for r, _ in self.e.przyciski if r.x == W - 250]), 1)
 
     def test_zamykanie_przytrzymaniem(self):
         self.e.rysuj()

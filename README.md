@@ -11,7 +11,7 @@ Każde wejście i wyjście zapisuje się od razu na karcie pamięci Raspberry, a
 | Pracownik | przykłada brelok do czytnika wejścia | ekran pokazuje niebieskie imię i nazwisko przez 5 s, w arkuszu powstaje wiersz WEJŚCIE |
 | Pracownik | przykłada brelok do czytnika wyjścia | zielone imię i nazwisko, wiersz WYJŚCIE |
 | Brelok spoza listy albo Nieaktywny | dowolny czytnik | czerwone ODMOWA, nic się nie zapisuje |
-| Gość / kontrola | pracownik dotyka „+ Gość / Kontrola” i wypełnia formularz | wiersz WEJŚCIE, osoba widoczna na liście „W środku” |
+| Gość / kontrola | pracownik dotyka „+ Gość / Kontrola” i wypełnia formularz | wiersz WEJŚCIE, osoba widoczna na liście „W środku” (lista pokazuje też pracowników w środku) |
 | Gość / kontrola wychodzi | pracownik dotyka „Wyjście” przy nazwisku | wiersz WYJŚCIE |
 
 Ekran pyta „Czy ta osoba jest nadal w środku?” po 30 minutach od wejścia gościa lub kontroli i po 60 minutach od wejścia pracownika.

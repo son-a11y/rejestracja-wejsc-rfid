@@ -163,6 +163,10 @@ class System:
                          "powod": powod, "dokument": dokument})
             return Komunikat("wejscie", imie, godz, cel)
 
+    def w_srodku(self) -> list[dict]:
+        """Wszyscy w środku (pracownicy, goście, kontrola), od najdawniejszego wejścia."""
+        return self.baza.osoby()
+
     def goscie_w_srodku(self) -> list[dict]:
         return [o for o in self.baza.osoby() if o["typ"] == "gosc"]
 

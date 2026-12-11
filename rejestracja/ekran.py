@@ -177,20 +177,26 @@ class Ekran:
         self.przycisk((60, 340, 500, 180), "+ Gość / Kontrola", FIOLET, self.otworz_formularz, "Bold", 40)
         self.ikona_zamknij()
 
-        goscie = self.s.goscie_w_srodku()
-        self.tekst("W środku (goście, kontrola):" if goscie else "Nikogo z gości w środku", "SemiBold", 28, MUT,
+        osoby = self.s.w_srodku()
+        self.tekst(f"W środku ({len(osoby)}):" if osoby else "Nikogo w środku", "SemiBold", 28, MUT,
                    x=640, y=110, srodek=False)
         na_stronie = 4
-        stron = max(1, (len(goscie) + na_stronie - 1) // na_stronie)
+        stron = max(1, (len(osoby) + na_stronie - 1) // na_stronie)
         self.strona_listy %= stron
-        for i, o in enumerate(goscie[self.strona_listy * na_stronie:(self.strona_listy + 1) * na_stronie]):
+        for i, o in enumerate(osoby[self.strona_listy * na_stronie:(self.strona_listy + 1) * na_stronie]):
             y = 160 + i * 110
+            gosc = o["typ"] != "pracownik"
+            szer = 330 if gosc else W - 720
             pygame.draw.rect(self.ekr, BAR, (640, y, W - 680, 95), border_radius=14)
-            self.tekst(o["imie"], "Bold", 32, TXT, x=665, y=y + 8, srodek=False, max_szer=330)
+            pygame.draw.rect(self.ekr, FIOLET if gosc else NIEBIESKI, (640, y, 8, 95),
+                             border_top_left_radius=14, border_bottom_left_radius=14)
+            self.tekst(o["imie"], "Bold", 32, TXT, x=665, y=y + 8, srodek=False, max_szer=szer)
             od = datetime.fromtimestamp(o["wejscie"]).strftime("%H:%M") if o["wejscie"] else ""
-            self.tekst(f"{o['cel']} · od {od}", "Medium", 24, MUT, x=665, y=y + 54, srodek=False, max_szer=330)
-            self.przycisk((W - 250, y + 18, 190, 60), "Wyjście", KOLOR["wyjscie"],
-                          lambda k=o["klucz"]: self._pokaz(self.s.wyjscie_osoby(k)), "Bold", 28)
+            opis = f"{o['cel']} · od {od}" if gosc else f"Pracownik · od {od}"
+            self.tekst(opis, "Medium", 24, MUT, x=665, y=y + 54, srodek=False, max_szer=szer)
+            if gosc:   # pracownik wychodzi brelokiem
+                self.przycisk((W - 250, y + 18, 190, 60), "Wyjście", KOLOR["wyjscie"],
+                              lambda k=o["klucz"]: self._pokaz(self.s.wyjscie_osoby(k)), "Bold", 28)
         if stron > 1:
             self.przycisk((640, 600, W - 680, 40), f"Więcej ({self.strona_listy + 1}/{stron})", SZARY,
                           self._nastepna_strona, "SemiBold", 24)
