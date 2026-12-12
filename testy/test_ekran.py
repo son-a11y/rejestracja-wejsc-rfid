@@ -148,6 +148,26 @@ class TestEkran(unittest.TestCase):
         # przycisk Wyjście tylko przy gościu
         self.assertEqual(len([r for r, _ in self.e.przyciski if r.x == W - 250]), 1)
 
+    def test_watchdog_systemd(self):
+        import socket
+        from rejestracja.ekran import powiadom_systemd
+        sciezka = str(ZRZUTY.parent / f"notify-{os.getpid()}")
+        if os.path.exists(sciezka):
+            os.unlink(sciezka)
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as s:
+            s.bind(sciezka)
+            os.environ["NOTIFY_SOCKET"] = sciezka
+            try:
+                powiadom_systemd("WATCHDOG=1")
+                self.assertEqual(s.recv(100), b"WATCHDOG=1")
+            finally:
+                del os.environ["NOTIFY_SOCKET"]
+                os.unlink(sciezka)
+
+    def test_nazwa_na_ekranie(self):
+        self.s.cfg.magazyn, self.s.cfg.nazwa_ekranu = "Warszawa", "Warszawa Bema60"
+        self.zrzut("14-warszawa-bema60")
+
     def test_zamykanie_przytrzymaniem(self):
         self.e.rysuj()
         r = self.e.rect_zamknij

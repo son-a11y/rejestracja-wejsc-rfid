@@ -2,6 +2,8 @@
 Description=Rejestracja wejsc i wyjsc RFID
 After=network-online.target systemd-user-sessions.service
 Wants=network-online.target
+# po awarii uruchamiaj od nowa bez limitu prób
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -10,8 +12,12 @@ SupplementaryGroups=input video render
 WorkingDirectory=/opt/rejestracja
 Environment=PYTHONUNBUFFERED=1
 ExecStart=/usr/bin/python3 -m rejestracja --config /etc/rejestracja/config.toml
+# błąd, zawieszenie albo zabicie programu = start od nowa; zamknięcie ikoną ✕ = nie
 Restart=on-failure
 RestartSec=3
+# program co 5 s mówi systemd „żyję”; brak sygnału przez 60 s = restart
+WatchdogSec=60
+NotifyAccess=main
 StateDirectory=rejestracja
 
 [Install]

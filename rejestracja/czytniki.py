@@ -106,3 +106,47 @@ def wykryj() -> None:
                     n = dek[s].klawisz(ev.code)
                     if n:
                         print(f"Brelok {n} odczytany przez:\n  {s}\n")
+
+
+def ustal_czytniki(limit_s: float = 300) -> tuple[str, str] | None:
+    """Dla instalatora: brelok na czytniku wejścia, potem na drugim czytniku (wyjścia).
+    Zwraca ścieżki (wejście, wyjście) albo None po upływie czasu."""
+    import select
+    import sys
+
+    import evdev
+    from evdev import ecodes
+    urz = {}
+    for s in sorted(str(p) for p in Path("/dev/input/by-path").glob("*-event-kbd")):
+        try:
+            urz[s] = evdev.InputDevice(s)
+        except OSError:
+            pass
+    if len(urz) < 2:
+        print(f"Widzę {len(urz)} czytnik(i), potrzebne są 2. Podłącz oba i spróbuj ponownie.", file=sys.stderr)
+        return None
+    dek = {s: Dekoder() for s in urz}
+    fd = {d.fd: s for s, d in urz.items()}
+    wynik: list[str] = []
+    print("\n>>> Przyłóż brelok do czytnika WEJŚCIA", file=sys.stderr, flush=True)
+    koniec = time.monotonic() + limit_s
+    while len(wynik) < 2 and time.monotonic() < koniec:
+        r, _, _ = select.select(list(fd), [], [], 1)
+        for f in r:
+            s = fd[f]
+            try:
+                zdarzenia = list(urz[s].read())
+            except OSError:
+                continue
+            for ev in zdarzenia:
+                if ev.type == ecodes.EV_KEY and ev.value == 1 and dek[s].klawisz(ev.code):
+                    if not wynik:
+                        wynik.append(s)
+                        print(f"    OK, wejście: {s}", file=sys.stderr)
+                        print(">>> Teraz przyłóż brelok do czytnika WYJŚCIA", file=sys.stderr, flush=True)
+                    elif s != wynik[0]:
+                        wynik.append(s)
+                        print(f"    OK, wyjście: {s}", file=sys.stderr)
+                    else:
+                        print("    To ten sam czytnik co wejście - użyj drugiego.", file=sys.stderr, flush=True)
+    return (wynik[0], wynik[1]) if len(wynik) == 2 else None

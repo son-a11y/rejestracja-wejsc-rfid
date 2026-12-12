@@ -3,6 +3,7 @@
 #   sudo bash /opt/rejestracja/system/install.sh
 set -euo pipefail
 cd /opt/rejestracja
+export DEBIAN_FRONTEND=noninteractive
 
 apt-get update
 apt-get install -y git python3 python3-evdev python3-pygame fonts-dejavu-core sqlite3
@@ -15,6 +16,11 @@ install -d -m 750 -o root -g rejestracja /etc/rejestracja
 if [ ! -f /etc/rejestracja/config.toml ]; then
     install -m 640 -o root -g rejestracja config.example.toml /etc/rejestracja/config.toml
 fi
+
+# sprzętowy watchdog: gdy cały Raspberry się zawiesi, sam się zrestartuje
+install -d /etc/systemd/system.conf.d
+printf '[Manager]\nRuntimeWatchdogSec=15\n' > /etc/systemd/system.conf.d/watchdog.conf
+systemctl daemon-reexec || true
 
 timedatectl set-timezone Europe/Warsaw
 timedatectl set-ntp true
@@ -29,6 +35,7 @@ systemctl daemon-reload
 systemctl enable rejestracja.service rejestracja-aktualizacja.timer
 systemctl start rejestracja-aktualizacja.timer
 
+[ -n "${INSTALATOR:-}" ] && exit 0
 echo
 echo "Zainstalowano. Dalej:"
 echo " 1) sudo python3 -m rejestracja --wykryj      (odbij brelok na obu czytnikach)"

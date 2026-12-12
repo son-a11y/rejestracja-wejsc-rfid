@@ -48,7 +48,25 @@ W repozytorium nie ma żadnych haseł. Token arkusza i ustawienia magazynu są t
 
 „Każdy” w kroku 4 oznacza tylko tyle, że skrypt przyjmie dane od każdego, kto zna adres **i** token. Bez tokenu nic nie zapisze ani nie odczyta.
 
-## Krok 2. Każde Raspberry Pi
+## Krok 2. Instalacja jednym poleceniem (każde Raspberry)
+
+Podłącz ekran, oba czytniki i internet. Otwórz terminal na Raspberry i wklej polecenie dla tego magazynu:
+
+| Magazyn | Polecenie |
+|---|---|
+| Suchy Las 1 | `curl -fsSL https://raw.githubusercontent.com/son-a11y/rejestracja-wejsc-rfid/main/system/instaluj.sh \| sudo bash -s -- "Suchy Las 1"` |
+| Suchy Las 2 | `curl -fsSL https://raw.githubusercontent.com/son-a11y/rejestracja-wejsc-rfid/main/system/instaluj.sh \| sudo bash -s -- "Suchy Las 2"` |
+| Warszawa Bema60 | `curl -fsSL https://raw.githubusercontent.com/son-a11y/rejestracja-wejsc-rfid/main/system/instaluj.sh \| sudo bash -s -- "Warszawa" "Warszawa Bema60"` |
+
+Instalator pobiera program z GitHuba, instaluje pakiety, prosi o przyłożenie breloka do czytnika wejścia i potem wyjścia, pyta o hasło arkusza (TOKEN) i uruchamia program.
+Działa na Raspberry Pi OS Lite i z pulpitem. Można go uruchomić ponownie: hasło i czytniki zostają.
+
+Po instalacji:
+- program startuje sam po włączeniu prądu, po błędzie i po zawieszeniu (systemd sprawdza go co minutę, a zawieszony cały Raspberry restartuje sprzętowy watchdog),
+- codziennie o 3:00 Raspberry sprawdza GitHub i instaluje nową wersję,
+- zamknięcie ikoną ✕ wyłącza program do następnego restartu albo `sudo systemctl start rejestracja`.
+
+## Instalacja ręczna (krok po kroku)
 
 Potrzebne: Raspberry Pi 4, karta microSD (zalecana *High Endurance*), oficjalny zasilacz 5,1 V / 3 A, Touch Display 2 na taśmie DSI, dwa czytniki USB oraz modem ZTE MF833N (Suchy Las) albo kabel do routera Mercusys (Warszawa).
 

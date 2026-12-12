@@ -3,6 +3,8 @@
 
 # Nazwa zakładki w arkuszu, dokładnie jak w arkuszu:
 magazyn = "Suchy Las 1"          # albo "Suchy Las 2" / "Warszawa"
+# Nazwa na ekranie, jeśli ma być inna niż zakładka (np. "Warszawa Bema60"):
+# nazwa_ekranu = ""
 
 # Czytniki rozpoznawane po gnieździe USB. Ustal je poleceniem:
 #   cd /opt/rejestracja && sudo python3 -m rejestracja --wykryj

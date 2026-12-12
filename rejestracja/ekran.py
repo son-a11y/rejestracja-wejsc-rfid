@@ -56,6 +56,22 @@ def wielkie_litery(pole: str, tekst: str) -> str:
     return tekst[:1].upper() + tekst[1:].lower()
 
 
+def powiadom_systemd(wiadomosc: str) -> None:
+    """Sygnał „żyję” dla systemd (WatchdogSec w usłudze). Bez systemd nic nie robi."""
+    adres = os.environ.get("NOTIFY_SOCKET")
+    if not adres:
+        return
+    import socket
+    if adres.startswith("@"):
+        adres = "\0" + adres[1:]
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as s:
+            s.connect(adres)
+            s.sendall(wiadomosc.encode())
+    except OSError:
+        pass
+
+
 class Formularz:
     def __init__(self):
         self.cel = GOSC
@@ -143,7 +159,8 @@ class Ekran:
         f = self.f("SemiBold", 38)
         szer_zegara = f.size(zegar)[0]
         self.tekst(zegar, "SemiBold", 38, TXT, x=W - 32 - szer_zegara, y=20, srodek=False)
-        naglowek = f"{self.cfg.naglowek} ({self.cfg.magazyn})" if self.cfg.naglowek else self.cfg.magazyn
+        nazwa = self.cfg.nazwa_ekranu or self.cfg.magazyn
+        naglowek = f"{self.cfg.naglowek} ({nazwa})" if self.cfg.naglowek else nazwa
         rozm, max_szer = 38, W - 64 - szer_zegara - 40
         fn = self.f("Bold", rozm)
         while fn.size(naglowek)[0] > max_szer and rozm > 20:
@@ -487,6 +504,7 @@ class Ekran:
             okno = self.otworz_okno()
             pygame.mouse.set_visible(False)
         pygame.display.set_caption(f"Rejestracja: {self.cfg.magazyn}")
+        ostatni_watchdog = 0.0
         zegar = pygame.time.Clock()
         while True:
             for ev in pygame.event.get():
@@ -499,6 +517,9 @@ class Ekran:
                 if ev.type == pygame.KEYDOWN and self.demo:
                     self._klawisz_demo(ev.key)
             self.rysuj()
+            if time.monotonic() - ostatni_watchdog > 5:
+                ostatni_watchdog = time.monotonic()
+                powiadom_systemd("WATCHDOG=1")   # zawieszony program systemd sam uruchomi od nowa
             if self.koniec:
                 print("Program zamknięty z ekranu", flush=True)
                 pygame.quit()

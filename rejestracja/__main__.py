@@ -5,12 +5,15 @@
 """
 import argparse
 import logging
+import os
 import sys
+
+os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
 from .baza import Baza
 from .chmura import Chmura
 from .config import Config
-from .czytniki import Czytnik, wykryj
+from .czytniki import Czytnik, ustal_czytniki, wykryj
 from .ekran import Ekran
 from .logika import WEJSCIE, WYJSCIE, System
 
@@ -19,9 +22,17 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Rejestracja wejść i wyjść RFID")
     ap.add_argument("--config", default="/etc/rejestracja/config.toml")
     ap.add_argument("--wykryj", action="store_true")
+    ap.add_argument("--ustal-czytniki", action="store_true", help="dla instalatora: wypisuje ścieżki wejścia i wyjścia")
     ap.add_argument("--demo", action="store_true", help="okno na komputerze, bez czytników")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    if a.ustal_czytniki:
+        wynik = ustal_czytniki()
+        if not wynik:
+            sys.exit(1)
+        print(wynik[0])
+        print(wynik[1])
+        return
     if a.wykryj:
         try:
             wykryj()

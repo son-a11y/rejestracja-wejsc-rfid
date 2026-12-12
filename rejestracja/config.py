@@ -17,6 +17,7 @@ class Config:
     url: str                          # adres aplikacji Apps Script (…/exec)
     token: str                        # hasło do skryptu arkusza
     katalog_danych: Path = Path("/var/lib/rejestracja")
+    nazwa_ekranu: str = ""            # nazwa magazynu na ekranie, gdy inna niż zakładka (np. "Warszawa Bema60")
     naglowek: str = "Magazyn Bazowy Son Of Gun Sp. z o.o."   # u góry ekranu, z nazwą magazynu w nawiasie
     obrot: int = 90                   # Touch Display 2 jest pionowy: 90 lub 270 = poziomo
     pelny_ekran: bool = True
