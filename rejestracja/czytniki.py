@@ -110,36 +110,54 @@ def wykryj() -> None:
 
 def ustal_czytniki(limit_s: float = 300) -> tuple[str, str] | None:
     """Dla instalatora: brelok na czytniku wejścia, potem na drugim czytniku (wyjścia).
-    Zwraca ścieżki (wejście, wyjście) albo None po upływie czasu."""
+    Zwraca ścieżki (wejście, wyjście) albo None po upływie czasu.
+    Listę urządzeń odświeża co sekundę, więc czytnik można podłączyć także w trakcie.
+    Ten sam czytnik bywa widoczny pod dwiema ścieżkami (usb-… i usbv2-…): bierzemy jedną."""
+    import os
     import select
     import sys
 
     import evdev
     from evdev import ecodes
-    urz = {}
-    for s in sorted(str(p) for p in Path("/dev/input/by-path").glob("*-event-kbd")):
-        try:
-            urz[s] = evdev.InputDevice(s)
-        except OSError:
-            pass
-    if len(urz) < 2:
-        print(f"Widzę {len(urz)} czytnik(i), potrzebne są 2. Podłącz oba i spróbuj ponownie.", file=sys.stderr)
-        return None
-    dek = {s: Dekoder() for s in urz}
-    fd = {d.fd: s for s, d in urz.items()}
+    urz: dict[str, object] = {}      # ścieżka -> InputDevice
+    prawdziwe: set[str] = set()       # /dev/input/eventN już otwarte
+
+    def odswiez():
+        for s in sorted(str(p) for p in Path("/dev/input/by-path").glob("*-event-kbd")):
+            rp = os.path.realpath(s)
+            if rp in prawdziwe:
+                continue
+            try:
+                urz[s] = evdev.InputDevice(s)
+                prawdziwe.add(rp)
+                print(f"    widzę: {urz[s].name}  ({s})", file=sys.stderr, flush=True)
+            except OSError:
+                pass
+
+    odswiez()
+    dek: dict[str, Dekoder] = {}
     wynik: list[str] = []
     print("\n>>> Przyłóż brelok do czytnika WEJŚCIA", file=sys.stderr, flush=True)
-    koniec = time.monotonic() + limit_s
-    while len(wynik) < 2 and time.monotonic() < koniec:
+    start = time.monotonic()
+    ostrzezenie = False
+    while len(wynik) < 2 and time.monotonic() - start < limit_s:
+        odswiez()
+        if not ostrzezenie and time.monotonic() - start > 20 and not wynik:
+            print("    (Nic nie odczytano. Czy oba czytniki są podłączone do Raspberry?)", file=sys.stderr, flush=True)
+            ostrzezenie = True
+        fd = {d.fd: s for s, d in urz.items()}
         r, _, _ = select.select(list(fd), [], [], 1)
         for f in r:
             s = fd[f]
             try:
                 zdarzenia = list(urz[s].read())
-            except OSError:
+            except OSError:          # czytnik odłączony
+                prawdziwe.discard(os.path.realpath(s))
+                urz.pop(s, None)
                 continue
+            d = dek.setdefault(s, Dekoder())
             for ev in zdarzenia:
-                if ev.type == ecodes.EV_KEY and ev.value == 1 and dek[s].klawisz(ev.code):
+                if ev.type == ecodes.EV_KEY and ev.value == 1 and d.klawisz(ev.code):
                     if not wynik:
                         wynik.append(s)
                         print(f"    OK, wejście: {s}", file=sys.stderr)
