@@ -23,7 +23,7 @@ class Config:
     pelny_ekran: bool = True
     blokada_powtorzen_s: float = 30   # ten sam brelok na tym samym czytniku po zapisanym odbiciu
     blokada_zmiany_s: float = 10      # ten sam brelok na drugim czytniku (wyjście po wejściu i odwrotnie)
-    pokaz_s: float = 5                # jak długo widać imię i nazwisko
+    pokaz_s: float = 3                # jak długo widać imię i nazwisko
     pytanie_gosc_min: float = 30      # pytanie "czy nadal w środku?" dla gościa i kontroli
     pytanie_pracownik_min: float = 60
     czas_na_reakcje_s: float = 120    # brak reakcji = wyjście automatyczne
