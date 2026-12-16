@@ -5,6 +5,7 @@
 #   Suchy Las 2:  curl -fsSL https://raw.githubusercontent.com/son-a11y/rejestracja-wejsc-rfid/main/system/instaluj.sh | sudo bash -s -- "Suchy Las 2"
 #   Warszawa:     curl -fsSL https://raw.githubusercontent.com/son-a11y/rejestracja-wejsc-rfid/main/system/instaluj.sh | sudo bash -s -- "Warszawa" "Warszawa Bema60"
 #
+# Bez czytników (podłączysz później): dodaj na końcu --bez-czytnikow, a po podłączeniu uruchom polecenie ponownie bez tego.
 # Pierwszy argument to nazwa zakładki w arkuszu, drugi (opcjonalny) to nazwa na ekranie.
 # Skrypt pyta tylko o hasło arkusza (TOKEN) i prosi o odbicie breloka na obu czytnikach.
 # Można go uruchomić ponownie: zachowuje hasło i czytniki, jeśli już są ustawione.
@@ -16,8 +17,13 @@ CONFIG=/etc/rejestracja/config.toml
 URL_ARKUSZA="https://script.google.com/macros/s/AKfycbyYySjoFwScSwuehsOACRrQwXPBpcZ62FzqsbEJlkhevavzHBl-rZiLmp9HzoYXT4ps/exec"
 
 main() {
-MAGAZYN="${1:-}"
-NAZWA_EKRANU="${2:-}"
+BEZ_CZYTNIKOW=""
+ARGS=()
+for a in "$@"; do
+    if [ "$a" = "--bez-czytnikow" ]; then BEZ_CZYTNIKOW=1; else ARGS+=("$a"); fi
+done
+MAGAZYN="${ARGS[0]:-}"
+NAZWA_EKRANU="${ARGS[1]:-}"
 case "$MAGAZYN" in
     "Suchy Las 1"|"Suchy Las 2"|"Warszawa") ;;
     *) echo "Podaj magazyn: \"Suchy Las 1\", \"Suchy Las 2\" albo \"Warszawa\""; exit 1 ;;
@@ -64,7 +70,11 @@ if [ -e "$WEJ" ] && [ -e "$WYJ" ] && [ "$WEJ" != "$WYJ" ]; then
 else
     WEJ=""
 fi
-if [ -z "$WEJ" ]; then
+if [ -z "$WEJ" ] && [ -n "$BEZ_CZYTNIKOW" ]; then
+    echo "Instalacja bez czytników. Gdy je podłączysz, uruchom to samo polecenie bez --bez-czytnikow."
+    WEJ="/dev/input/by-path/brak-czytnika-wejscia"
+    WYJ="/dev/input/by-path/brak-czytnika-wyjscia"
+elif [ -z "$WEJ" ]; then
     WYNIK="$(python3 -m rejestracja --ustal-czytniki)" || { echo "Nie ustalono czytników. Sprawdź podłączenie i uruchom polecenie jeszcze raz."; exit 1; }
     WEJ="$(echo "$WYNIK" | sed -n 1p)"
     WYJ="$(echo "$WYNIK" | sed -n 2p)"

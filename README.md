@@ -60,6 +60,7 @@ Podłącz ekran, oba czytniki i internet. Otwórz terminal na Raspberry i wklej 
 
 Instalator pobiera program z GitHuba, instaluje pakiety, prosi o przyłożenie breloka do czytnika wejścia i potem wyjścia, pyta o hasło arkusza (TOKEN) i uruchamia program.
 Działa na Raspberry Pi OS Lite i z pulpitem. Można go uruchomić ponownie: hasło i czytniki zostają.
+Czytników jeszcze nie ma? Dodaj na końcu polecenia `--bez-czytnikow`, a po ich podłączeniu uruchom polecenie jeszcze raz bez tego dopisku.
 
 Po instalacji:
 - program startuje sam po włączeniu prądu, po błędzie i po zawieszeniu (systemd sprawdza go co minutę, a zawieszony cały Raspberry restartuje sprzętowy watchdog),
